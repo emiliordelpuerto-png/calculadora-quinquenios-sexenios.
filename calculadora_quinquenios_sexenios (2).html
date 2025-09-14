@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Quinquenios y Sexenios</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c5aa0;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .input-group label {
+            min-width: 120px;
+            font-weight: bold;
+        }
+        input, select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background: #2c5aa0;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #1e3d6f;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+        }
+        th {
+            background: #2c5aa0;
+            color: white;
+            font-size: 11px;
+        }
+        .year-header {
+            background: #4a6fa5;
+        }
+        .total-row {
+            background: #e8f0fe;
+            font-weight: bold;
+        }
+        .summary {
+            background: #d4edda;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .category-section {
+            margin-bottom: 30px;
+        }
+        .export-btn {
+            background: #28a745;
+            margin-left: 10px;
+        }
+        .export-btn:hover {
+            background: #1e7e34;
+        }
+        .info-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Calculadora de Quinquenios y Sexenios</h1>
+        
+        <div class="info-box">
+            <h4>📋 Información importante:</h4>
+            <p><strong>Quinquenios:</strong> Se pagan en 14 pagas anuales (12 meses + 2 pagas extras)</p>
+            <p><strong>Sexenios:</strong> Se pagan en 12 pagas anuales (solo 12 meses)</p>
+        </div>
+
+        <div class="input-section">
+            <h3>Datos Actuales</h3>
+            <div class="input-group">
+                <label>Quinquenios actuales:</label>
+                <input type="number" id="quinqueniosActuales" value="2" min="0">
+            </div>
+            <div class="input-group">
+                <label>Sexenios actuales:</label>
+                <input type="number" id="sexeniosActuales" value="1" min="0">
+            </div>
+            <button onclick="calcular()">Calcular</button>
+            <button onclick="exportarExcel()" class="export-btn">Exportar a Excel</button>
+        </div>
+
+        <div id="resultados" style="display: none;">
+            <div class="category-section">
+                <h2>Cálculo como TU (Titular de Universidad)</h2>
+                <table id="tablaTU">
+                    <thead>
+                        <tr>
+                            <th>Año</th>
+                            <th>Quinquenios</th>
+                            <th>Sexenios</th>
+                            <th>Importe Quinq.<br>Mensual (€)</th>
+                            <th>Importe Quinq.<br>Anual (€)</th>
+                            <th>Importe Sex.<br>Mensual (€)</th>
+                            <th>Importe Sex.<br>Anual (€)</th>
+                            <th>Total<br>Mensual (€)</th>
+                            <th>Total<br>Anual (€)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="datosTU">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="category-section">
+                <h2>Cálculo como TEU (Titular de Escuela Universitaria)</h2>
+                <table id="tablaTEU">
+                    <thead>
+                        <tr>
+                            <th>Año</th>
+                            <th>Quinquenios</th>
+                            <th>Sexenios</th>
+                            <th>Importe Quinq.<br>Mensual (€)</th>
+                            <th>Importe Quinq.<br>Anual (€)</th>
+                            <th>Importe Sex.<br>Mensual (€)</th>
+                            <th>Importe Sex.<br>Anual (€)</th>
+                            <th>Total<br>Mensual (€)</th>
+                            <th>Total<br>Anual (€)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="datosTEU">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="summary">
+                <h3>Resumen Total Adeudado (2022 - Sept 2025)</h3>
+                <div id="resumenTotal"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // Importes basados en los datos proporcionados
+        const IMPORTES = {
+            TU: {
+                quinquenioMensual: 143.99,
+                quinquenioAnual: 143.99 * 14, // 14 pagas
+                sexenioMensual: 143.99, // Mismo importe que quinquenios
+                sexenioAnual: 143.99 * 12 // 12 pagas
+            },
+            TEU: {
+                quinquenioMensual: 121.85,
+                quinquenioAnual: 121.85 * 14, // 14 pagas
+                sexenioMensual: 121.85, // Mismo importe que quinquenios
+                sexenioAnual: 121.85 * 12 // 12 pagas
+            }
+        };
+
+        let datosCalculados = {};
+
+        function calcular() {
+            const quinqueniosActuales = parseInt(document.getElementById('quinqueniosActuales').value);
+            const sexeniosActuales = parseInt(document.getElementById('sexeniosActuales').value);
+
+            // Calcular para cada año desde 2022 hasta septiembre 2025
+            const años = [2022, 2023, 2024, 2025];
+            const mesesPorAño = [12, 12, 12, 9]; // 2025 solo hasta septiembre
+
+            datosCalculados = {
+                TU: [],
+                TEU: []
+            };
+
+            ['TU', 'TEU'].forEach(categoria => {
+                años.forEach((año, index) => {
+                    const meses = mesesPorAño[index];
+                    
+                    // Calcular importes mensuales
+                    const importeQuinquenioMensual = quinqueniosActuales * IMPORTES[categoria].quinquenioMensual;
+                    const importeSexenioMensual = sexeniosActuales * IMPORTES[categoria].sexenioMensual;
+                    const totalMensual = importeQuinquenioMensual + importeSexenioMensual;
+                    
+                    // Calcular importes anuales
+                    let importeQuinquenioAnual, importeSexenioAnual;
+                    
+                    if (meses === 12) {
+                        // Año completo
+                        importeQuinquenioAnual = quinqueniosActuales * IMPORTES[categoria].quinquenioAnual;
+                        importeSexenioAnual = sexeniosActuales * IMPORTES[categoria].sexenioAnual;
+                    } else {
+                        // Para 2025 (9 meses): proporción de las pagas anuales
+                        // Quinquenios: 14 pagas -> 9 meses + 2 pagas extra proporcionales
+                        const quinqueniosProporcional = (9/12) * IMPORTES[categoria].quinquenioAnual + (2/12) * IMPORTES[categoria].quinquenioAnual * (9/12);
+                        importeQuinquenioAnual = quinqueniosActuales * quinqueniosProporcional;
+                        
+                        // Sexenios: 12 pagas -> 9 meses
+                        importeSexenioAnual = sexeniosActuales * IMPORTES[categoria].sexenioAnual * (9/12);
+                    }
+                    
+                    const totalAnual = importeQuinquenioAnual + importeSexenioAnual;
+
+                    datosCalculados[categoria].push({
+                        año: año,
+                        quinquenios: quinqueniosActuales,
+                        sexenios: sexeniosActuales,
+                        importeQuinquenioMensual: importeQuinquenioMensual,
+                        importeQuinquenioAnual: importeQuinquenioAnual,
+                        importeSexenioMensual: importeSexenioMensual,
+                        importeSexenioAnual: importeSexenioAnual,
+                        totalMensual: totalMensual,
+                        totalAnual: totalAnual,
+                        meses: meses
+                    });
+                });
+            });
+
+            mostrarResultados();
+        }
+
+        function mostrarResultados() {
+            document.getElementById('resultados').style.display = 'block';
+
+            ['TU', 'TEU'].forEach(categoria => {
+                const tbody = document.getElementById(`datos${categoria}`);
+                tbody.innerHTML = '';
+
+                let totalGeneral = 0;
+
+                datosCalculados[categoria].forEach(fila => {
+                    const tr = document.createElement('tr');
+                    const añoDisplay = fila.año === 2025 ? '2025 (Ene-Sep)' : fila.año;
+                    
+                    tr.innerHTML = `
+                        <td>${añoDisplay}</td>
+                        <td>${fila.quinquenios}</td>
+                        <td>${fila.sexenios}</td>
+                        <td>${fila.importeQuinquenioMensual.toFixed(2)}</td>
+                        <td>${fila.importeQuinquenioAnual.toFixed(2)}</td>
+                        <td>${fila.importeSexenioMensual.toFixed(2)}</td>
+                        <td>${fila.importeSexenioAnual.toFixed(2)}</td>
+                        <td>${fila.totalMensual.toFixed(2)}</td>
+                        <td>${fila.totalAnual.toFixed(2)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                    totalGeneral += fila.totalAnual;
+                });
+
+                // Fila de total
+                const trTotal = document.createElement('tr');
+                trTotal.className = 'total-row';
+                trTotal.innerHTML = `
+                    <td colspan="8"><strong>TOTAL ${categoria}</strong></td>
+                    <td><strong>${totalGeneral.toFixed(2)} €</strong></td>
+                `;
+                tbody.appendChild(trTotal);
+            });
+
+            // Mostrar resumen
+            const totalTU = datosCalculados.TU.reduce((sum, fila) => sum + fila.totalAnual, 0);
+            const totalTEU = datosCalculados.TEU.reduce((sum, fila) => sum + fila.totalAnual, 0);
+
+            document.getElementById('resumenTotal').innerHTML = `
+                <p><strong>Total como TU:</strong> ${totalTU.toFixed(2)} €</p>
+                <p><strong>Total como TEU:</strong> ${totalTEU.toFixed(2)} €</p>
+                <p><strong>Diferencia (TU - TEU):</strong> ${(totalTU - totalTEU).toFixed(2)} €</p>
+                <hr>
+                <p><em>Período: Enero 2022 - Septiembre 2025 (45 meses)</em></p>
+                <p><em>Quinquenios: 14 pagas anuales | Sexenios: 12 pagas anuales</em></p>
+                <p><em>Con ${document.getElementById('quinqueniosActuales').value} quinquenios y ${document.getElementById('sexeniosActuales').value} sexenio(s)</em></p>
+            `;
+        }
+
+        function exportarExcel() {
+            if (!datosCalculados.TU || datosCalculados.TU.length === 0) {
+                alert('Primero debes calcular los datos');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+
+            // Hoja TU
+            const dataTU = [
+                ['Cálculo como TU (Titular de Universidad)'],
+                [''],
+                ['Año', 'Quinquenios', 'Sexenios', 'Importe Quinq. Mensual (€)', 'Importe Quinq. Anual (€)', 'Importe Sex. Mensual (€)', 'Importe Sex. Anual (€)', 'Total Mensual (€)', 'Total Anual (€)']
+            ];
+
+            datosCalculados.TU.forEach(fila => {
+                const añoDisplay = fila.año === 2025 ? '2025 (Ene-Sep)' : fila.año.toString();
+                dataTU.push([
+                    añoDisplay,
+                    fila.quinquenios,
+                    fila.sexenios,
+                    parseFloat(fila.importeQuinquenioMensual.toFixed(2)),
+                    parseFloat(fila.importeQuinquenioAnual.toFixed(2)),
+                    parseFloat(fila.importeSexenioMensual.toFixed(2)),
+                    parseFloat(fila.importeSexenioAnual.toFixed(2)),
+                    parseFloat(fila.totalMensual.toFixed(2)),
+                    parseFloat(fila.totalAnual.toFixed(2))
+                ]);
+            });
+
+            const totalTU = datosCalculados.TU.reduce((sum, fila) => sum + fila.totalAnual, 0);
+            dataTU.push(['', '', '', '', '', '', '', 'TOTAL TU', parseFloat(totalTU.toFixed(2))]);
+
+            const wsTU = XLSX.utils.aoa_to_sheet(dataTU);
+            XLSX.utils.book_append_sheet(wb, wsTU, 'TU');
+
+            // Hoja TEU
+            const dataTEU = [
+                ['Cálculo como TEU (Titular de Escuela Universitaria)'],
+                [''],
+                ['Año', 'Quinquenios', 'Sexenios', 'Importe Quinq. Mensual (€)', 'Importe Quinq. Anual (€)', 'Importe Sex. Mensual (€)', 'Importe Sex. Anual (€)', 'Total Mensual (€)', 'Total Anual (€)']
+            ];
+
+            datosCalculados.TEU.forEach(fila => {
+                const añoDisplay = fila.año === 2025 ? '2025 (Ene-Sep)' : fila.año.toString();
+                dataTEU.push([
+                    añoDisplay,
+                    fila.quinquenios,
+                    fila.sexenios,
+                    parseFloat(fila.importeQuinquenioMensual.toFixed(2)),
+                    parseFloat(fila.importeQuinquenioAnual.toFixed(2)),
+                    parseFloat(fila.importeSexenioMensual.toFixed(2)),
+                    parseFloat(fila.importeSexenioAnual.toFixed(2)),
+                    parseFloat(fila.totalMensual.toFixed(2)),
+                    parseFloat(fila.totalAnual.toFixed(2))
+                ]);
+            });
+
+            const totalTEU = datosCalculados.TEU.reduce((sum, fila) => sum + fila.totalAnual, 0);
+            dataTEU.push(['', '', '', '', '', '', '', 'TOTAL TEU', parseFloat(totalTEU.toFixed(2))]);
+
+            const wsTEU = XLSX.utils.aoa_to_sheet(dataTEU);
+            XLSX.utils.book_append_sheet(wb, wsTEU, 'TEU');
+
+            // Hoja de resumen
+            const resumen = [
+                ['RESUMEN QUINQUENIOS Y SEXENIOS 2022-2025'],
+                [''],
+                ['Período:', 'Enero 2022 - Septiembre 2025'],
+                ['Quinquenios:', document.getElementById('quinqueniosActuales').value],
+                ['Sexenios:', document.getElementById('sexeniosActuales').value],
+                [''],
+                ['IMPORTES UTILIZADOS:'],
+                ['', 'TU', 'TEU'],
+                ['Quinquenio mensual', IMPORTES.TU.quinquenioMensual + ' €', IMPORTES.TEU.quinquenioMensual + ' €'],
+                ['Quinquenio anual (14 pagas)', IMPORTES.TU.quinquenioAnual + ' €', IMPORTES.TEU.quinquenioAnual + ' €'],
+                ['Sexenio mensual', IMPORTES.TU.sexenioMensual + ' €', IMPORTES.TEU.sexenioMensual + ' €'],
+                ['Sexenio anual (12 pagas)', IMPORTES.TU.sexenioAnual + ' €', IMPORTES.TEU.sexenioAnual + ' €'],
+                [''],
+                ['TOTALES ADEUDADOS:'],
+                ['Total como TU:', parseFloat(totalTU.toFixed(2)) + ' €'],
+                ['Total como TEU:', parseFloat(totalTEU.toFixed(2)) + ' €'],
+                ['Diferencia (TU-TEU):', parseFloat((totalTU - totalTEU).toFixed(2)) + ' €'],
+                [''],
+                ['NOTA: Quinquenios se pagan en 14 pagas, Sexenios en 12 pagas']
+            ];
+
+            const wsResumen = XLSX.utils.aoa_to_sheet(resumen);
+            XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen');
+
+            XLSX.writeFile(wb, 'Calculo_Quinquenios_Sexenios_2022-2025.xlsx');
+        }
+
+        // Calcular automáticamente al cargar la página
+        window.onload = function() {
+            calcular();
+        };
+    </script>
+</body>
+</html>
